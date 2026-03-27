@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TOMAS · WORKOUT</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3a;
+    --accent: #c8ff00;
+    --accent2: #ff6b35;
+    --text: #f0f0f8;
+    --muted: #6b6b88;
+    --danger: #ff4444;
+    --success: #00e676;
+    --radius: 16px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; }
+
+  /* LAYOUT */
+  #app { display: flex; flex-direction: column; height: 100%; max-width: 430px; margin: 0 auto; position: relative; overflow: hidden; }
+  .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: calc(80px + var(--safe-bottom)); }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* HEADER */
+  .header { padding: 52px 20px 16px; background: linear-gradient(180deg, var(--bg) 70%, transparent); position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .greeting { font-size: 13px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 0.04em; line-height: 1; color: var(--text); }
+  .page-title span { color: var(--accent); }
+  .week-badge { background: var(--surface2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  /* BOTTOM NAV */
+  .bottom-nav { display: flex; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 0 calc(12px + var(--safe-bottom)); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; transition: all 0.2s; }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); transition: color 0.2s; }
+  .nav-item.active .nav-label { color: var(--accent); }
+  .nav-item.active .nav-icon { transform: scale(1.15); }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 16px 12px; overflow: hidden; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.06em; }
+  .card-body { padding: 16px 20px; }
+
+  /* DAY SELECTOR */
+  .day-strip { display: flex; gap: 8px; padding: 8px 16px 16px; overflow-x: auto; scrollbar-width: none; }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-chip { flex-shrink: 0; width: 52px; height: 64px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface); transition: all 0.2s; }
+  .day-chip.active { border-color: var(--accent); background: rgba(200,255,0,0.1); }
+  .day-chip.has-workout::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); margin-top: 2px; }
+  .day-name { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .day-num { font-family: 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1; }
+  .day-chip.active .day-name { color: var(--accent); }
+
+  /* WORKOUT PLAN CARDS */
+  .plan-card { background: var(--surface); border-radius: var(--radius); margin: 0 16px 12px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; transition: transform 0.15s; }
+  .plan-card:active { transform: scale(0.98); }
+  .plan-card-inner { padding: 20px; }
+  .plan-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; margin-bottom: 12px; }
+  .tag-chest { background: rgba(255,107,53,0.15); color: var(--accent2); }
+  .tag-back { background: rgba(0,230,118,0.12); color: var(--success); }
+  .tag-legs { background: rgba(100,180,255,0.12); color: #64b4ff; }
+  .tag-shoulders { background: rgba(200,255,0,0.12); color: var(--accent); }
+  .tag-arms { background: rgba(200,100,255,0.12); color: #c864ff; }
+  .plan-name { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 0.04em; line-height: 1; margin-bottom: 8px; }
+  .plan-meta { display: flex; gap: 16px; }
+  .plan-meta-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+  .plan-card-bar { height: 4px; background: var(--border); }
+  .plan-card-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  /* EXERCISE LIST */
+  .exercise-item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .exercise-item:last-child { border-bottom: none; }
+  .ex-num { width: 28px; height: 28px; border-radius: 8px; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .ex-detail { font-size: 12px; color: var(--muted); }
+  .ex-sets { font-size: 12px; color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+  /* TIMER */
+  .timer-circle { width: 180px; height: 180px; margin: 24px auto; position: relative; }
+  .timer-svg { transform: rotate(-90deg); }
+  .timer-track { fill: none; stroke: var(--border); stroke-width: 8; }
+  .timer-progress { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .timer-time { font-family: 'Bebas Neue', sans-serif; font-size: 48px; letter-spacing: 0.04em; line-height: 1; }
+  .timer-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 4px; }
+
+  /* BUTTONS */
+  .btn { width: 100%; padding: 16px; border-radius: 14px; border: none; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:active { transform: scale(0.97); background: #b0e600; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-row { display: flex; gap: 10px; padding: 0 16px; margin-bottom: 12px; }
+  .btn-row .btn { padding: 13px; }
+
+  /* SECTION TITLE */
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.06em; color: var(--muted); padding: 8px 20px 8px; }
+
+  /* ACTIVE WORKOUT */
+  .active-header { padding: 52px 20px 16px; }
+  .active-ex-card { background: var(--surface); border-radius: var(--radius); margin: 0 16px 12px; padding: 20px; border: 1.5px solid var(--accent); }
+  .set-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .set-row:last-child { border-bottom: none; }
+  .set-label { font-size: 13px; font-weight: 700; color: var(--muted); width: 40px; }
+  .set-input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; text-align: center; -webkit-appearance: none; }
+  .set-input:focus { outline: none; border-color: var(--accent); }
+  .set-done { width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s; flex-shrink: 0; }
+  .set-done.completed { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  /* PROGRESS SCREEN */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 12px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; color: var(--text); }
+  .stat-value span { font-size: 16px; color: var(--muted); }
+  .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 4px; }
+
+  /* PROFILE */
+  .profile-avatar { width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, var(--accent) 0%, #80cc00 100%); display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: #000; }
+  .profile-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .profile-row:last-child { border-bottom: none; }
+  .profile-key { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .profile-val { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* TOAST */
+  .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-80px); background: var(--accent); color: #000; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 999; transition: transform 0.3s; pointer-events: none; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border-radius: 24px 24px 0 0; padding: 20px 20px calc(20px + var(--safe-bottom)); width: 100%; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.32,0.72,0,1); }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 0.04em; margin-bottom: 16px; }
+
+  /* CHIPS */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+  .chip.active { background: rgba(200,255,0,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* HIDDEN */
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- MODAL TIMER -->
+  <div class="modal-overlay" id="timerModal">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title">⏱ Recupero</div>
+      <div class="timer-circle">
+        <svg class="timer-svg" viewBox="0 0 180 180" width="180" height="180">
+          <circle class="timer-track" cx="90" cy="90" r="82"/>
+          <circle class="timer-progress" id="timerProgress" cx="90" cy="90" r="82" stroke-dasharray="515" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-label">
+          <div class="timer-time" id="timerDisplay">90</div>
+          <div class="timer-sub">secondi</div>
+        </div>
+      </div>
+      <div class="chips" style="justify-content:center">
+        <div class="chip active" onclick="setTimer(60)">60s</div>
+        <div class="chip" onclick="setTimer(90)">90s</div>
+        <div class="chip" onclick="setTimer(120)">2min</div>
+        <div class="chip" onclick="setTimer(180)">3min</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="closeTimer()">Chiudi</button>
+        <button class="btn btn-primary" id="timerBtn" onclick="toggleTimer()">Avvia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: HOME -->
+  <div class="screen" id="screen-home">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <div class="greeting">Ciao, Tomas 👋</div>
+          <div class="page-title">IL TUO <span>PIANO</span></div>
+        </div>
+        <div class="week-badge">Settimana 1</div>
+      </div>
+    </div>
+
+    <div class="day-strip" id="dayStrip"></div>
+
+    <div class="section-title">ALLENAMENTO DI OGGI</div>
+
+    <div id="todayWorkout"></div>
+
+    <div class="section-title" style="margin-top:8px">TUTTI I GIORNI</div>
+    <div id="allWorkouts"></div>
+  </div>
+
+  <!-- SCREEN: ACTIVE WORKOUT -->
+  <div class="screen hidden" id="screen-active">
+    <div class="active-header">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div class="greeting" id="activeTag">PETTO</div>
+        <button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:12px" onclick="finishWorkout()">✓ Fine</button>
+      </div>
+      <div class="page-title" id="activeName">PETTO</div>
+      <div style="height:3px;background:var(--border);border-radius:2px;margin-top:12px">
+        <div id="activeProgress" style="height:100%;background:var(--accent);border-radius:2px;transition:width 0.4s;width:0%"></div>
+      </div>
+    </div>
+
+    <div id="activeExList"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="openTimer()">⏱ Timer Recupero</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: PROGRESS -->
+  <div class="screen hidden" id="screen-progress">
+    <div class="header">
+      <div class="greeting">Statistiche</div>
+      <div class="page-title">I TUOI <span>PROGRESSI</span></div>
+    </div>
+    <div class="stat-grid" id="statGrid"></div>
+    <div class="section-title">STORICO ALLENAMENTI</div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- SCREEN: PROFILE -->
+  <div class="screen hidden" id="screen-profile">
+    <div class="header">
+      <div class="greeting">Il tuo profilo</div>
+      <div class="page-title">TOMAS</div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-body" style="display:flex;gap:16px;align-items:center">
+        <div class="profile-avatar">T</div>
+        <div>
+          <div style="font-size:20px;font-weight:700">Tomas</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px">17 anni · Intermedio</div>
+          <div style="font-size:12px;color:var(--accent);font-weight:700;margin-top:4px">🏆 Massa Muscolare</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">SCHEDA</div></div>
+      <div class="card-body">
+        <div class="profile-row"><span class="profile-key">Obiettivo</span><span class="profile-val">Ipertrofia</span></div>
+        <div class="profile-row"><span class="profile-key">Giorni/settimana</span><span class="profile-val">2–3 giorni</span></div>
+        <div class="profile-row"><span class="profile-key">Split</span><span class="profile-val">Gruppi Muscolari</span></div>
+        <div class="profile-row"><span class="profile-key">Attrezzatura</span><span class="profile-val">Bilanciere, Manubri, Cavi</span></div>
+        <div class="profile-row"><span class="profile-key">Limitazioni</span><span class="profile-val" style="color:var(--success)">Nessuna ✓</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-header"><div class="card-title">⚠️ NOTE ALLENAMENTO</div></div>
+      <div class="card-body">
+        <div style="font-size:13px;color:var(--muted);line-height:1.7">
+          Hai <strong style="color:var(--text)">17 anni</strong>: le placche di crescita sono ancora attive.<br>
+          • Evita carichi massimali (1RM assoluto)<br>
+          • Priorità alla tecnica prima del peso<br>
+          • Dormi almeno 8h per il recupero<br>
+          • Incrementa il carico di 2.5kg a settimana
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" onclick="showScreen('home')" id="nav-home">
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">Home</div>
+    </div>
+    <div class="nav-item" onclick="showScreen('active')" id="nav-active">
+      <div class="nav-icon">💪</div>
+      <div class="nav-label">Allena</div>
+    </div>
+    <div class="nav-item" onclick="showScreen('progress')" id="nav-progress">
+      <div class="nav-icon">📈</div>
+      <div class="nav-label">Progressi</div>
+    </div>
+    <div class="nav-item" onclick="showScreen('profile')" id="nav-profile">
+      <div class="nav-icon">👤</div>
+      <div class="nav-label">Profilo</div>
+    </div>
+  </nav>
+</div>
+
+<script>
+// ===================== DATA =====================
+const WORKOUTS = [
+  {
+    id: 'A',
+    name: 'PETTO + TRICIPITI',
+    tag: 'petto',
+    tagLabel: 'PETTO · TRI',
+    tagClass: 'tag-chest',
+    emoji: '🏋️',
+    color: '#ff6b35',
+    duration: 60,
+    exercises: [
+      { name: 'Panca Piana con Bilanciere', sets: 4, reps: '8-10', rest: 90, note: 'Tecnica prima del carico' },
+      { name: 'Panca Inclinata Manubri', sets: 3, reps: '10-12', rest: 75, note: 'Inclinazione 30-45°' },
+      { name: 'Croci ai Cavi', sets: 3, reps: '12-15', rest: 60, note: 'Focus sulla contrazione' },
+      { name: 'Push-down ai Cavi', sets: 3, reps: '12-15', rest: 60, note: '' },
+      { name: 'French Press con Bilanciere', sets: 3, reps: '10-12', rest: 75, note: 'Gomiti fermi' },
+    ]
+  },
+  {
+    id: 'B',
+    name: 'SCHIENA + BICIPITI',
+    tag: 'schiena',
+    tagLabel: 'SCHIENA · BI',
+    tagClass: 'tag-back',
+    emoji: '🔙',
+    color: '#00e676',
+    duration: 65,
+    exercises: [
+      { name: 'Trazioni alla Sbarra (o Lat Machine)', sets: 4, reps: '6-10', rest: 90, note: 'ROM completo' },
+      { name: 'Rematore con Bilanciere', sets: 4, reps: '8-10', rest: 90, note: 'Schiena neutra' },
+      { name: 'Pullover ai Cavi', sets: 3, reps: '12-15', rest: 60, note: '' },
+      { name: 'Curl con Bilanciere', sets: 3, reps: '10-12', rest: 60, note: '' },
+      { name: 'Curl a Martello con Manubri', sets: 3, reps: '12-15', rest: 60, note: 'Alternati' },
+    ]
+  },
+  {
+    id: 'C',
+    name: 'GAMBE + SPALLE',
+    tag: 'gambe',
+    tagLabel: 'GAMBE · SPALLE',
+    tagClass: 'tag-legs',
+    emoji: '🦵',
+    color: '#64b4ff',
+    duration: 70,
+    exercises: [
+      { name: 'Squat con Bilanciere', sets: 4, reps: '8-10', rest: 120, note: '⚠️ Tecnica fondamentale' },
+      { name: 'Leg Press', sets: 3, reps: '12-15', rest: 90, note: 'Piedi larghezza spalle' },
+      { name: 'Leg Curl', sets: 3, reps: '12-15', rest: 75, note: '' },
+      { name: 'Lento Avanti con Manubri', sets: 4, reps: '10-12', rest: 75, note: 'Gomiti sotto i polsi' },
+      { name: 'Alzate Laterali', sets: 3, reps: '15-20', rest: 60, note: 'Leggeri, focus forma' },
+    ]
+  }
+];
+
+const SCHEDULE = {
+  0: null, 1: 'A', 2: null, 3: 'B', 4: null, 5: 'C', 6: null
+};
+
+// ===================== STATE =====================
+let currentWorkout = WORKOUTS[0];
+let setData = {};
+let completedSets = {};
+let history = JSON.parse(localStorage.getItem('tomas_history') || '[]');
+let currentScreen = 'home';
+let timerInterval = null;
+let timerSeconds = 90;
+let timerRunning = false;
+let timerTotal = 90;
+
+// ===================== INIT =====================
+function init() {
+  buildDayStrip();
+  buildTodayWorkout();
+  buildAllWorkouts();
+  buildActiveWorkout(currentWorkout);
+  buildStats();
+  buildHistory();
+}
+
+function buildDayStrip() {
+  const strip = document.getElementById('dayStrip');
+  const today = new Date();
+  const days = ['D','L','M','M','G','V','S'];
+  strip.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today); d.setDate(today.getDate() - today.getDay() + i);
+    const isToday = d.toDateString() === today.toDateString();
+    const hasWorkout = SCHEDULE[i] !== null;
+    const chip = document.createElement('div');
+    chip.className = 'day-chip' + (isToday ? ' active' : '') + (hasWorkout ? ' has-workout' : '');
+    chip.innerHTML = `<div class="day-name">${days[i]}</div><div class="day-num">${d.getDate()}</div>`;
+    if (hasWorkout) chip.innerHTML += '<div style="width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:2px"></div>';
+    strip.appendChild(chip);
+  }
+}
+
+function buildTodayWorkout() {
+  const today = new Date().getDay();
+  const wid = SCHEDULE[today];
+  const el = document.getElementById('todayWorkout');
+  if (!wid) {
+    el.innerHTML = `<div class="card"><div class="card-body" style="text-align:center;padding:28px 20px">
+      <div style="font-size:36px;margin-bottom:10px">😴</div>
+      <div style="font-weight:700;font-size:16px">Giorno di Recupero</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px">Il riposo fa crescere i muscoli!</div>
+    </div></div>`;
+    return;
+  }
+  const w = WORKOUTS.find(x => x.id === wid);
+  el.innerHTML = buildPlanCardHTML(w, true);
+}
+
+function buildAllWorkouts() {
+  const el = document.getElementById('allWorkouts');
+  el.innerHTML = WORKOUTS.map(w => buildPlanCardHTML(w, false)).join('');
+}
+
+function buildPlanCardHTML(w, isToday) {
+  const done = history.filter(h => h.wid === w.id).length;
+  return `<div class="plan-card" onclick="startWorkout('${w.id}')">
+    <div class="plan-card-inner">
+      <div class="plan-tag ${w.tagClass}">${w.emoji} ${w.tagLabel}</div>
+      <div class="plan-name">${w.name}</div>
+      <div class="plan-meta">
+        <div class="plan-meta-item">⏱ ${w.duration} min</div>
+        <div class="plan-meta-item">📋 ${w.exercises.length} esercizi</div>
+        <div class="plan-meta-item">✅ ${done} volte</div>
+      </div>
+    </div>
+    <div class="plan-card-bar"><div class="plan-card-bar-fill" style="width:${Math.min(done*20,100)}%;background:${w.color}"></div></div>
+  </div>`;
+}
+
+function startWorkout(wid) {
+  currentWorkout = WORKOUTS.find(w => w.id === wid);
+  setData = {};
+  completedSets = {};
+  currentWorkout.exercises.forEach((ex, i) => {
+    setData[i] = Array.from({length: ex.sets}, () => ({kg: '', reps: ex.reps.split('-')[0]}));
+    completedSets[i] = Array(ex.sets).fill(false);
+  });
+  buildActiveWorkout(currentWorkout);
+  showScreen('active');
+}
+
+function buildActiveWorkout(w) {
+  document.getElementById('activeName').textContent = w.name;
+  document.getElementById('activeTag').textContent = w.tagLabel;
+  const list = document.getElementById('activeExList');
+  list.innerHTML = w.exercises.map((ex, i) => `
+    <div class="active-ex-card" id="excard-${i}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div>
+          <div style="font-size:16px;font-weight:700">${ex.name}</div>
+          ${ex.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${ex.note}</div>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--accent);font-weight:700">${ex.sets}×${ex.reps}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:32px 1fr 1fr 36px;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+        <div></div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-align:center">KG</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-align:center">REPS</div>
+        <div></div>
+      </div>
+      ${Array.from({length: ex.sets}, (_, s) => `
+        <div style="display:grid;grid-template-columns:32px 1fr 1fr 36px;gap:8px;align-items:center;padding:6px 0">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-align:center">S${s+1}</div>
+          <input class="set-input" id="kg-${i}-${s}" type="number" inputmode="decimal" placeholder="—" onchange="updateSet(${i},${s},'kg',this.value)">
+          <input class="set-input" id="reps-${i}-${s}" type="number" inputmode="numeric" placeholder="${ex.reps.split('-')[0]}" onchange="updateSet(${i},${s},'reps',this.value)">
+          <button class="set-done" id="done-${i}-${s}" onclick="toggleSetDone(${i},${s})">✓</button>
+        </div>
+      `).join('')}
+      <button class="btn btn-ghost" style="margin-top:12px;padding:10px;font-size:12px" onclick="openTimerFor(${ex.rest})">⏱ ${ex.rest}s recupero</button>
+    </div>
+  `).join('');
+  updateActiveProgress();
+}
+
+function updateSet(exIdx, setIdx, field, val) {
+  if (!setData[exIdx]) return;
+  setData[exIdx][setIdx][field] = val;
+}
+
+function toggleSetDone(exIdx, setIdx) {
+  completedSets[exIdx][setIdx] = !completedSets[exIdx][setIdx];
+  const btn = document.getElementById(`done-${exIdx}-${setIdx}`);
+  btn.classList.toggle('completed', completedSets[exIdx][setIdx]);
+  updateActiveProgress();
+}
+
+function updateActiveProgress() {
+  let total = 0, done = 0;
+  currentWorkout.exercises.forEach((ex, i) => {
+    total += ex.sets;
+    done += (completedSets[i] || []).filter(Boolean).length;
+  });
+  document.getElementById('activeProgress').style.width = (done/total*100) + '%';
+}
+
+function finishWorkout() {
+  const allDone = currentWorkout.exercises.every((ex, i) =>
+    completedSets[i] && completedSets[i].every(Boolean)
+  );
+  const entry = {
+    wid: currentWorkout.id,
+    name: currentWorkout.name,
+    date: new Date().toLocaleDateString('it-IT'),
+    timestamp: Date.now(),
+    exercises: currentWorkout.exercises.length
+  };
+  history.unshift(entry);
+  localStorage.setItem('tomas_history', JSON.stringify(history));
+  showToast(allDone ? '🏆 Workout completato!' : '✓ Salvato!');
+  buildAllWorkouts();
+  buildStats();
+  buildHistory();
+  showScreen('home');
+}
+
+function buildStats() {
+  const el = document.getElementById('statGrid');
+  const streak = calcStreak();
+  el.innerHTML = `
+    <div class="stat-card"><div class="stat-value">${history.length}<span> tot</span></div><div class="stat-label">Allenamenti</div></div>
+    <div class="stat-card"><div class="stat-value">${streak}<span> gg</span></div><div class="stat-label">Streak</div></div>
+    <div class="stat-card"><div class="stat-value">${history.filter(h=>h.wid==='A').length}<span>×</span></div><div class="stat-label">Petto/Tri</div></div>
+    <div class="stat-card"><div class="stat-value">${history.filter(h=>h.wid==='B').length}<span>×</span></div><div class="stat-label">Schiena/Bi</div></div>
+  `;
+}
+
+function calcStreak() {
+  if (!history.length) return 0;
+  let streak = 0, prev = null;
+  const sorted = [...history].sort((a,b) => b.timestamp - a.timestamp);
+  for (const h of sorted) {
+    const d = new Date(h.timestamp);
+    const day = d.toDateString();
+    if (!prev) { streak = 1; prev = day; continue; }
+    const diff = (new Date(prev) - d) / 86400000;
+    if (diff <= 2) { streak++; prev = day; } else break;
+  }
+  return streak;
+}
+
+function buildHistory() {
+  const el = document.getElementById('historyList');
+  if (!history.length) {
+    el.innerHTML = `<div style="text-align:center;padding:32px;color:var(--muted)">Nessun allenamento ancora.<br>Inizia oggi! 💪</div>`;
+    return;
+  }
+  el.innerHTML = history.slice(0,10).map(h => {
+    const w = WORKOUTS.find(x => x.id === h.wid);
+    return `<div class="card" style="margin-bottom:8px">
+      <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px">
+        <div>
+          <div style="font-weight:700;font-size:14px">${h.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${h.date} · ${h.exercises} esercizi</div>
+        </div>
+        <div style="width:10px;height:10px;border-radius:50%;background:${w?.color || 'var(--accent)'}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===================== TIMER =====================
+function openTimerFor(secs) { setTimer(secs); openTimer(); }
+function openTimer() { document.getElementById('timerModal').classList.add('open'); }
+function closeTimer() {
+  document.getElementById('timerModal').classList.remove('open');
+  clearInterval(timerInterval); timerRunning = false;
+  document.getElementById('timerBtn').textContent = 'Avvia';
+}
+
+function setTimer(secs) {
+  clearInterval(timerInterval); timerRunning = false;
+  timerSeconds = secs; timerTotal = secs;
+  document.getElementById('timerDisplay').textContent = secs;
+  document.getElementById('timerProgress').style.strokeDashoffset = '0';
+  document.getElementById('timerBtn').textContent = 'Avvia';
+  document.querySelectorAll('.chips .chip').forEach(c => c.classList.remove('active'));
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval); timerRunning = false;
+    document.getElementById('timerBtn').textContent = 'Avvia';
+  } else {
+    timerRunning = true;
+    document.getElementById('timerBtn').textContent = 'Pausa';
+    const circumference = 515;
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      document.getElementById('timerDisplay').textContent = timerSeconds;
+      const offset = circumference * (1 - timerSeconds / timerTotal);
+      document.getElementById('timerProgress').style.strokeDashoffset = offset;
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval); timerRunning = false;
+        showToast('⏱ Recupero finito!');
+        closeTimer();
+      }
+    }, 1000);
+  }
+}
+
+// ===================== NAVIGATION =====================
+function showScreen(name) {
+  ['home','active','progress','profile'].forEach(s => {
+    document.getElementById('screen-' + s).classList.toggle('hidden', s !== name);
+    document.getElementById('nav-' + s).classList.toggle('active', s !== name ? false : true);
+  });
+  currentScreen = name;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
